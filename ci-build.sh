@@ -17,6 +17,11 @@ cp -f pacman.conf /etc/pacman.conf
 pacman --noconfirm -Scc
 pacman --noconfirm -Sy
 
+# Transitional: the currently deployed gcc 13.3.0-6 ships libgomp.a which conflicts
+# with upstream libgomp (a dependency of upstream gcc-libs). Install gcc-libs without
+# deps first, so the old gcc can be installed to build the new one. Remove after deploy.
+pacman --noconfirm --needed -Sdd ${MINGW_PACKAGE_PREFIX}-{gcc-libs,libwinpthread}
+
 # Downgrades to be compatible with rtools
 pacman --noconfirm --needed -S patch make unzip pactoys
 pacman --noconfirm -S ${MINGW_PACKAGE_PREFIX}-{cc,libtre,pkgconf,xz,winpthreads-git,headers-git}
