@@ -22,7 +22,7 @@ pkgver=13.3.0
 #_sourcedir=${_realname}-${_majorver}-${_snapshot}
 _sourcedir=${_realname}-${pkgver}
 _libdir=lib/gcc/${CHOST}/${pkgver%%+*}
-pkgrel=6
+pkgrel=7
 pkgdesc="GCC for the MinGW-w64"
 arch=('any')
 mingw_arch=('mingw32' 'mingw64' 'ucrt64')
@@ -45,7 +45,8 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-${_realname}"
              "${MINGW_PACKAGE_PREFIX}-zlib"
              "${MINGW_PACKAGE_PREFIX}-zstd"
              "${MINGW_PACKAGE_PREFIX}-gperf"
-             "${MINGW_PACKAGE_PREFIX}-autotools")
+             "${MINGW_PACKAGE_PREFIX}-autotools"
+             "texinfo")
 options=('!emptydirs') # '!strip' 'debug')
 source=("https://ftp.nluug.nl/languages/gcc/releases/${_realname}-${pkgver%%+*}/${_realname}-${pkgver}.tar.xz"{,.sig}
         #https://www.mirrorservice.org/sites/sourceware.org/pub/gcc/snapshots/${_majorver}-${_snapshot}/gcc-${_majorver}-${_snapshot}.tar.xz
@@ -326,6 +327,12 @@ package_gcc() {
     rm "${pkgdir}"${MINGW_PREFIX}/bin/${lib}*.dll
   done
 
+  # The upstream msys2 libgomp package (which provides libgomp-1.dll) also ships
+  # libgomp.a and libgomp.dll.a from a newer gcc. Keep our own in the private gcc
+  # libdir, which gcc searches before ${MINGW_PREFIX}/lib, so the files don't conflict.
+  mv "${pkgdir}"${MINGW_PREFIX}/lib/libgomp.{a,dll.a} "${pkgdir}"${MINGW_PREFIX}/${_libdir}/
+  rm "${pkgdir}"${MINGW_PREFIX}/share/info/libgomp.info*
+
   rm -r "${pkgdir}"${MINGW_PREFIX}/${_libdir}/finclude
 
   # install -d "${pkgdir}"${MINGW_PREFIX}/share/gdb/auto-load/usr/lib
@@ -386,6 +393,9 @@ package_gcc-fortran() {
 
   make -C $CHOST/libgfortran DESTDIR="${pkgdir}" install
   rm "${pkgdir}"${MINGW_PREFIX}/bin/libgfortran*.dll
+
+  # Same as libgomp above: upstream libgfortran ships libgfortran.a and libgfortran.dll.a.
+  mv "${pkgdir}"${MINGW_PREFIX}/lib/libgfortran.{a,dll.a} "${pkgdir}"${MINGW_PREFIX}/${_libdir}/
   make -C $CHOST/libgomp DESTDIR="${pkgdir}" install-nodist_fincludeHEADERS
   make -C gcc DESTDIR="${pkgdir}" fortran.install-{common,man,info}
   install -Dm755 gcc/f951.exe "${pkgdir}"${MINGW_PREFIX}/${_libdir}/f951.exe
